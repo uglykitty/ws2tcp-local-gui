@@ -5,6 +5,14 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
+## [0.12.0] - 2026-12-26
+
+### 🚀 Features
+
+- *(tun)* Use Fake-IP only for proxy rules and keep direct traffic on Windows system routes in auto mode
+- *(gui)* Restore system proxy preferences when disabling TUN and limit the log to 5,000 lines
+- *(dns)* Show intercepted domains, record types, addresses, response status, source and latency in the GUI log
+
 ## [0.11.2] - 2026-12-26
 
 ### Features

@@ -1,5 +1,6 @@
 // Run only in a disposable VM. This test changes machine-wide routes.
 #include <QApplication>
+#include <QPlainTextEdit>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -10,7 +11,11 @@
 #include "MainWindow.h"
 #ifdef Q_OS_WIN
 #include "WindowsTunService.h"
+#include <QComboBox>
+#include <QHostInfo>
+#include <QProcess>
 #include <QMessageBox>
+#include <QUuid>
 #include <QTimer>
 #include <cstdlib>
 #endif
@@ -32,6 +37,48 @@ class TunSmoke : public QObject {
     settings.setValue("proxy/gateway", "ws://127.0.0.1:18000");
     settings.setValue("proxy/proxy_mode", "global");
 
+#ifdef Q_OS_WIN
+    // Migrate an existing installation with both options enabled.
+    settings.setValue("tun/enabled", true);
+    settings.setValue("proxy/set_system_proxy", true);
+    {
+      MainWindow legacy;
+      auto *tun = legacy.findChild<QCheckBox *>("tunEnabled");
+      auto *proxy = legacy.findChild<QCheckBox *>("setSystemProxy");
+      QVERIFY(tun && proxy && tun->isChecked() && !proxy->isChecked());
+      tun->click();
+      QVERIFY(proxy->isChecked());
+      tun->click();
+      QVERIFY(!proxy->isChecked() && proxy->isEnabled());
+    }
+    {
+      MainWindow restored;
+      auto *tun = restored.findChild<QCheckBox *>("tunEnabled");
+      auto *proxy = restored.findChild<QCheckBox *>("setSystemProxy");
+      QVERIFY(tun && proxy && tun->isChecked() && !proxy->isChecked());
+      tun->click();
+      QVERIFY(proxy->isChecked());
+      proxy->click();
+      tun->click();
+      proxy->click();
+      QVERIFY(tun->isChecked() && proxy->isChecked());
+    }
+    {
+      MainWindow manual;
+      auto *tun = manual.findChild<QCheckBox *>("tunEnabled");
+      auto *proxy = manual.findChild<QCheckBox *>("setSystemProxy");
+      QVERIFY(tun && proxy && tun->isChecked() && proxy->isChecked());
+      tun->click();
+      QVERIFY(!proxy->isChecked());
+    }
+    QVERIFY(!settings.contains("tun/system_proxy_before_tun"));
+    // Optional local fixture with example.com proxied and baidu.com direct.
+    const auto rulesUrl = qEnvironmentVariable("WS2TCP_TEST_AUTO_RULES_URL");
+    if (!rulesUrl.isEmpty()) {
+      settings.setValue("proxy/proxy_mode", "auto");
+      settings.setValue("proxy/gfwlist_urls", QStringList{rulesUrl});
+    }
+#endif
     MainWindow window;
     window.show();
     auto *tun = window.findChild<QCheckBox *>("tunEnabled");
@@ -81,8 +128,62 @@ class TunSmoke : public QObject {
     const QHostAddress ip(
         qFromBigEndian<quint32>(answer.constData() + answer.size() - 4));
     QVERIFY(ip.isInSubnet(QHostAddress("198.18.0.0"), 15));
+    auto *log = window.findChild<QPlainTextEdit *>("proxyLog");
+    QVERIFY(log);
+    QTRY_VERIFY(log->toPlainText().contains("DNS example.com. A "));
+    QVERIFY(log->toPlainText().contains("source=fake-ip"));
+    QVERIFY(log->toPlainText().contains("addresses=" + ip.toString()));
 #ifdef Q_OS_WIN
     QVERIFY(WindowsTunService::state() == WindowsTunService::State::Active);
+    // Exercise Windows resolver selection without specifying a DNS server.
+    const auto host = QUuid::createUuid().toString(QUuid::WithoutBraces) +
+                      QStringLiteral(".example.com.");
+    const auto lookup = QHostInfo::fromName(host);
+    QVERIFY2(lookup.error() == QHostInfo::NoError, qPrintable(lookup.errorString()));
+    bool receivedFakeIp = false;
+    bool receivedFakeIp6 = false;
+    for (const auto &address : lookup.addresses()) {
+      if (address.isInSubnet(QHostAddress("fd53:7773:3274::"), 111))
+        receivedFakeIp6 = true;
+      if (address.isInSubnet(QHostAddress("198.18.0.0"), 15))
+        receivedFakeIp = true;
+    }
+    QVERIFY(receivedFakeIp);
+    QVERIFY(receivedFakeIp6);
+    if (!rulesUrl.isEmpty()) {
+      const auto direct = QHostInfo::fromName("www.baidu.com.");
+      QVERIFY2(direct.error() == QHostInfo::NoError, qPrintable(direct.errorString()));
+      QVERIFY(!direct.addresses().isEmpty());
+      for (const auto &address : direct.addresses()) {
+        qInfo() << "Direct DNS" << address;
+        QVERIFY(!address.isInSubnet(QHostAddress("198.18.0.0"), 15));
+        QVERIFY(!address.isInSubnet(QHostAddress("fd53:7773:3274::"), 111));
+      }
+    }
+    const auto checkRoutes = [](bool global) {
+      QProcess proc;
+      proc.start("powershell.exe", {"-NoProfile", "-Command",
+          "Get-NetRoute -InterfaceAlias ws2tcp-local | Select-Object -ExpandProperty DestinationPrefix"});
+      if (!proc.waitForFinished(10000) || proc.exitCode() != 0) return false;
+      const auto routes = proc.readAllStandardOutput().replace("\r", "").split('\n');
+      qInfo() << "Wintun routes" << routes;
+      if (!routes.contains("198.18.0.0/15") || !routes.contains("fd53:7773:3274::/111"))
+        return false;
+      for (const auto *prefix : {"0.0.0.0/1", "128.0.0.0/1", "::/1", "8000::/1"})
+        if (routes.contains(prefix) != global) return false;
+      return true;
+    };
+    QVERIFY(checkRoutes(rulesUrl.isEmpty()));
+    if (!rulesUrl.isEmpty()) {
+      QComboBox *mode = nullptr;
+      for (auto *box : window.findChildren<QComboBox *>())
+        if (box->findText("global") >= 0 && box->findText("auto") >= 0) mode = box;
+      QVERIFY(mode);
+      mode->setCurrentText("global");
+      QTRY_VERIFY_WITH_TIMEOUT(checkRoutes(true), 12000);
+      mode->setCurrentText("auto");
+      QTRY_VERIFY_WITH_TIMEOUT(checkRoutes(false), 12000);
+    }
     // Exercise pipe teardown without running any GUI or FFI destructors.
     if (qEnvironmentVariableIsSet("WS2TCP_TEST_ABRUPT_EXIT")) std::_Exit(42);
 #endif

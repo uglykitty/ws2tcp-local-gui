@@ -5,6 +5,12 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
+## [0.10.2] - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- SOCKS5 UDP forwarding now works for LAN clients. The relay uses the interface reached by the TCP connection and accepts datagrams only from the associated client.
+
 ## [0.10.1] - 2026-10-20
 
 ### 🚀 Features

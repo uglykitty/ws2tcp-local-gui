@@ -7,7 +7,6 @@ if(APPLE)
 endif()
 
 include(GNUInstallDirs)
-include(FetchContent)
 
 if(MSVC)
     # RUNTIME_DEPENDENCY_SET excludes DLLs resolved from System32 below.  The
@@ -24,31 +23,6 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Network Widgets LinguistTools)
-
-# ws2tcp-local and ws2tcp-local-ffi are git submodules of this repository, and
-# each has ws2tcp-local-core as a submodule of its own.
-set(WS2TCP_LOCAL_CLI_SOURCE_DIR
-    "${CMAKE_CURRENT_LIST_DIR}/ws2tcp-local"
-    CACHE PATH "Path to the ws2tcp-local Rust CLI crate")
-
-if(NOT EXISTS "${WS2TCP_LOCAL_CLI_SOURCE_DIR}/Cargo.toml" OR
-        NOT EXISTS "${WS2TCP_LOCAL_CLI_SOURCE_DIR}/ws2tcp-local-core/Cargo.toml")
-    message(FATAL_ERROR
-        "ws2tcp-local CLI was not found at ${WS2TCP_LOCAL_CLI_SOURCE_DIR}. "
-        "Run `git submodule update --init --recursive`, or set "
-        "WS2TCP_LOCAL_CLI_SOURCE_DIR to its source directory.")
-endif()
-
-FetchContent_Declare(Corrosion
-    GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
-    GIT_TAG 1499b14e4906a2890f5cee1547c8848db261753d)
-FetchContent_MakeAvailable(Corrosion)
-
-corrosion_import_crate(
-    MANIFEST_PATH "${WS2TCP_LOCAL_CLI_SOURCE_DIR}/Cargo.toml"
-    CRATES ws2tcp-local
-    CRATE_TYPES bin
-    LOCKED)
 
 option(WS2TCP_LOCAL_FFI_AUTO_BUILD
     "Build ws2tcp-local-ffi with Cargo when no prebuilt FFI library is provided"
@@ -307,8 +281,6 @@ if(TARGET ws2tcp_local_ffi_cargo_build)
     add_dependencies(ws2tcp-local-gui ws2tcp_local_ffi_cargo_build)
 endif()
 
-add_dependencies(ws2tcp-local-gui ws2tcp-local)
-
 if(WIN32)
     qt_generate_deploy_app_script(
         TARGET ws2tcp-local-gui
@@ -324,9 +296,6 @@ install(TARGETS ws2tcp-local-gui
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 if(NOT APPLE)
-    install(PROGRAMS "$<TARGET_FILE:ws2tcp-local>"
-        DESTINATION "${CMAKE_INSTALL_BINDIR}")
-
     if(MSVC)
         install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
             DESTINATION "${CMAKE_INSTALL_BINDIR}")
@@ -385,7 +354,6 @@ if(WIN32)
     set(CPACK_PACKAGE_VENDOR "ws2tcp-local")
     set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
         "Local WebSocket-to-TCP proxy")
-    # Keep the installer file name distinct from the ws2tcp-local CLI assets.
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
         set(WS2TCP_WINDOWS_ARCH "win-arm64")
     else()

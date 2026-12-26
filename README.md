@@ -34,8 +34,7 @@ With the switch on, the tunnels, the startup gateway check and the token login,
 the requests that a routing rule sends direct (which the proxy connects to for
 you), the rule list downloads and the update checks and downloads all go
 through it. Like the gateway
-password, the URL is saved in plain text in the user's settings. The
-`ws2tcp-local` CLI has the same option as `--upstream-proxy`.
+password, the URL is saved in plain text in the user's settings.
 
 The system tray icon shows whether the proxy is running: a green dot while it
 runs, grey when it is stopped and red when it stopped with an error. The
@@ -57,9 +56,9 @@ by an earlier version is read into the editor on first launch.
 
 ## Build
 
-The `ws2tcp-local` CLI and the `ws2tcp-local-ffi` crate are git submodules of
-this repository, each with `ws2tcp-local-core` as a submodule of its own. Clone
-with submodules, or initialize them in an existing checkout:
+The GUI uses the `ws2tcp-local-ffi` submodule and its nested
+`ws2tcp-local-core` submodule. Clone with submodules, or initialize them
+in an existing checkout:
 
 ```bash
 git clone --recursive https://github.com/uglykitty/ws2tcp-local-gui.git
@@ -67,10 +66,8 @@ git clone --recursive https://github.com/uglykitty/ws2tcp-local-gui.git
 git submodule update --init --recursive
 ```
 
-CMake uses Corrosion to build the CLI from `ws2tcp-local` and builds the Rust
-FFI crate from `ws2tcp-local-ffi` with Cargo. Configuring fails when either
-submodule is missing; nothing is fetched from crates.io in their place. Cargo
-still downloads the crates' own crates.io dependencies.
+CMake builds the Rust FFI library with Cargo and links it into the GUI.
+The [standalone CLI](https://github.com/uglykitty/ws2tcp-local) is available separately.
 
 ```bash
 cmake -S . -B build
@@ -86,9 +83,8 @@ cmake --build build-release
 ```
 
 On Windows, CMake also creates a `package` target backed by CPack and NSIS.
-The installer contains both `ws2tcp-local-gui.exe` and the Corrosion-built
-`ws2tcp-local.exe`, along with the MSVC runtime DLLs required to run them on a
-clean Windows installation. Build it with a release configuration to produce
+The installer includes `ws2tcp-local-gui.exe` and the required MSVC runtime
+DLLs. Build it with a release configuration to produce
 the installer in the build directory. The installer offers options to create
 a desktop shortcut and add the application directory to `PATH`. NSIS must be
 installed and available to CPack:
@@ -180,13 +176,6 @@ Configure these repository Actions secrets before pushing a release tag:
 - `APPLE_ID`: Apple Developer account email
 - `APPLE_APP_PASSWORD`: app-specific password used by `notarytool`
 - `APPLE_TEAM_ID`: Apple Developer team ID
-
-To build the CLI from another checkout, pass its path:
-
-```bash
-cmake -S . -B build \
-  -DWS2TCP_LOCAL_CLI_SOURCE_DIR=/path/to/ws2tcp-local
-```
 
 To build the FFI crate from another checkout, pass its path:
 

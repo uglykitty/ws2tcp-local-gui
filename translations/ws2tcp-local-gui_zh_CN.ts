@@ -183,6 +183,10 @@
         <translation>设置系统代理</translation>
     </message>
     <message>
+        <source>Enabling TUN clears this option. You can turn it back on while TUN is enabled. Disabling TUN restores your previous choice.</source>
+        <translation>开启 TUN 时会自动取消勾选此项。需要同时使用时，可手动重新勾选。关闭 TUN 后会恢复之前的选择。</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="177"/>
         <source>&amp;Start</source>
         <translation>启动(&amp;S)</translation>

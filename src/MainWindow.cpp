@@ -468,6 +468,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
 #ifdef WS2TCP_SYSTEM_PROXY_AVAILABLE
   systemProxyCheck_ = new QCheckBox(this);
+  systemProxyCheck_->setObjectName("setSystemProxy");
 #endif
 
   form->addRow(tr("Listen"), listenEdit_);
@@ -511,6 +512,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
   logView_ = new QPlainTextEdit(this);
   logView_->setReadOnly(true);
+  logView_->setObjectName("proxyLog");
+  logView_->setMaximumBlockCount(5000);
   connect(logView_, &QPlainTextEdit::textChanged, this, [this]() {
     QScrollBar *scrollBar = logView_->verticalScrollBar();
     scrollBar->setValue(scrollBar->maximum());
@@ -675,6 +678,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
   loadUserSettings();
 #ifdef Q_OS_WIN
+  // TUN is editable only while stopped. Update the preference without
+  // changing Windows proxy settings or overwriting a saved manual override.
+  connect(tunCheck_, &QCheckBox::toggled, this, [this](bool enabled) {
+    if (enabled) systemProxyBeforeTun_ = systemProxyCheck_->isChecked();
+    const QSignalBlocker blocker(systemProxyCheck_);
+    systemProxyCheck_->setChecked(!enabled && systemProxyBeforeTun_);
+  });
+  systemProxyCheck_->setToolTip(tr("Enabling TUN clears this option. You can turn it back on while TUN is enabled. Disabling TUN restores your previous choice."));
   maybePromptWslMirroredNetworking();
 #endif
   (language_ == "zh_CN" ? chineseLanguageAction : englishLanguageAction)
@@ -1958,6 +1969,12 @@ void MainWindow::loadUserSettings() {
       settings.value("proxy/set_system_proxy", false).toBool());
 #endif
 #ifdef Q_OS_WIN
+  if (tunCheck_->isChecked()) {
+    // Older versions did not distinguish a saved preference from an override.
+    const auto key = QStringLiteral("tun/system_proxy_before_tun");
+    systemProxyBeforeTun_ = settings.value(key, systemProxyCheck_->isChecked()).toBool();
+    if (!settings.contains(key)) systemProxyCheck_->setChecked(false);
+  }
   suppressEnvProxyNotice_ =
       settings.value("ui/suppress_env_proxy_notice", false).toBool();
   suppressWslRestartNotice_ =
@@ -2003,6 +2020,11 @@ void MainWindow::saveUserSettings() const {
                     systemProxyCheck_->isChecked());
 #endif
 #ifdef Q_OS_WIN
+  if (tunCheck_->isChecked()) {
+    settings.setValue("tun/system_proxy_before_tun", systemProxyBeforeTun_);
+  } else {
+    settings.remove("tun/system_proxy_before_tun");
+  }
   settings.setValue("ui/suppress_env_proxy_notice", suppressEnvProxyNotice_);
   settings.setValue("ui/suppress_wsl_restart_notice",
                     suppressWslRestartNotice_);

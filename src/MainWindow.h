@@ -152,6 +152,7 @@ class MainWindow final : public QMainWindow {
   bool systemProxyActive_ = false;
 #endif
 #ifdef Q_OS_WIN
+  bool systemProxyBeforeTun_ = false;
   bool suppressEnvProxyNotice_ = false;
   bool suppressWslRestartNotice_ = false;
   bool suppressWslMirroredPrompt_ = false;

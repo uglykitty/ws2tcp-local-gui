@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(ws2tcp-local-gui VERSION 0.11.0 LANGUAGES CXX)
+project(ws2tcp-local-gui VERSION 0.11.1 LANGUAGES CXX)
 
 if(APPLE)
     enable_language(OBJCXX)
@@ -312,10 +312,11 @@ if(WIN32)
         if(WS2TCP_WINTUN_ARCHIVE)
             list(APPEND wintun_args -Archive "${WS2TCP_WINTUN_ARCHIVE}")
         endif()
+        find_program(WS2TCP_POWERSHELL NAMES pwsh.exe powershell.exe REQUIRED)
         set(wintun_script "${WS2TCP_LOCAL_FFI_SOURCE_DIR}/ws2tcp-local-core/scripts/Install-Wintun.ps1")
         set(wintun_files "${wintun_dir}/wintun.dll" "${wintun_dir}/Wintun-LICENSE.txt")
         add_custom_command(OUTPUT ${wintun_files}
-            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${wintun_script}" ${wintun_args}
+            COMMAND "${WS2TCP_POWERSHELL}" -NoProfile -ExecutionPolicy Bypass -File "${wintun_script}" ${wintun_args}
             DEPENDS "${wintun_script}" ${WS2TCP_WINTUN_ARCHIVE}
             VERBATIM)
         add_custom_target(stage_wintun DEPENDS ${wintun_files})

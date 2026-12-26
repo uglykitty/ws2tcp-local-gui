@@ -5,7 +5,7 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
-## [0.11.0] - 2026-12-26
+## [0.11.1] - 2026-12-26
 
 ### Features
 

@@ -91,28 +91,24 @@
         <translation>需要 CAP_NET_ADMIN 权限及 /dev/net/tun 读写权限。</translation>
     </message>
     <message>
-        <source>DNS upstream IP:port (optional)</source>
-        <translation>上游 DNS 地址:端口（可选）</translation>
+        <source>Intercept DNS</source>
+        <translation>接管 DNS</translation>
     </message>
     <message>
-        <source>Intercept DNS entering TUN. Leave blank to disable. System DNS settings stay unchanged.</source>
-        <translation>接管进入 TUN 的 DNS 查询。留空则关闭，不修改系统 DNS 设置。</translation>
+        <source>Use system DNS detected before TUN starts.</source>
+        <translation>使用 TUN 启动前自动检测到的系统 DNS。</translation>
     </message>
     <message>
         <source>Fake-IP</source>
         <translation>Fake-IP</translation>
     </message>
     <message>
-        <source>Requires a DNS upstream. Restore domain names for routing.</source>
-        <translation>需要设置上游 DNS，用于还原域名并按规则分流。</translation>
+        <source>Automatically enable DNS interception and restore domain names for routing.</source>
+        <translation>自动开启 DNS 接管，还原域名用于分流。</translation>
     </message>
     <message>
         <source>IPv4 / IPv6</source>
         <translation>IPv4 / IPv6</translation>
-    </message>
-    <message>
-        <source>Enter a DNS upstream IP:port to use Fake-IP.</source>
-        <translation>使用 Fake-IP 时，请填写上游 DNS 的 IP 地址和端口。</translation>
     </message>
     <message>
         <source>TUN active (IPv4 / IPv6)</source>

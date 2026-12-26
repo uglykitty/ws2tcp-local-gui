@@ -29,9 +29,9 @@ the proxy before editing the TUN options.
 - Linux requires access to `/dev/net/tun` and `CAP_NET_ADMIN`. All programs
   with the GUI's UID bypass capture. Use a separate account for traffic to
   be captured.
-- Leave **DNS upstream** blank to keep DNS interception off. For **Fake-IP**,
-  enter a reachable resolver such as `192.0.2.53:53` (replace this example),
-  and direct client DNS to an address that enters TUN, such as `198.18.0.2`.
+- **Intercept DNS** uses the first valid system DNS server at TUN startup.
+  **Fake-IP** enables it automatically. Client DNS packets must enter TUN,
+  for example by targeting `198.18.0.2` with the default interface addresses.
   System DNS settings are unchanged.
 
 For Windows builds use `-DWS2TCP_BUNDLE_WINTUN=ON`. The build verifies the

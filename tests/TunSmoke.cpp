@@ -35,14 +35,14 @@ class TunSmoke : public QObject {
     MainWindow window;
     window.show();
     auto *tun = window.findChild<QCheckBox *>("tunEnabled");
-    auto *dns = window.findChild<QLineEdit *>("tunDnsUpstream");
+    auto *dns = window.findChild<QCheckBox *>("tunDnsHijack");
     auto *fake = window.findChild<QCheckBox *>("tunFakeIp");
     QVERIFY(tun && dns && fake);
     QVERIFY(!tun->isChecked() && !dns->isEnabled());
     tun->click();
     QVERIFY(dns->isEnabled() && fake->isEnabled());
-    dns->setText("192.0.2.200:53");
     fake->click();
+    QVERIFY(dns->isChecked() && !dns->isEnabled());
 #ifdef Q_OS_WIN
     if (WindowsTunService::state() == WindowsTunService::State::Missing) {
       bool prompted = false;
@@ -90,9 +90,10 @@ class TunSmoke : public QObject {
 #ifdef Q_OS_WIN
     QTRY_VERIFY_WITH_TIMEOUT(WindowsTunService::state() == WindowsTunService::State::Stopped, 10000);
 #endif
-    QVERIFY(tun->isEnabled() && dns->isEnabled());
+    QVERIFY(tun->isEnabled() && !dns->isEnabled());
     QVERIFY(settings.value("tun/enabled").toBool());
-    QCOMPARE(settings.value("tun/dns_upstream").toString(), dns->text());
+    QVERIFY(settings.value("tun/dns_hijack").toBool());
+    QVERIFY(!settings.contains("tun/dns_upstream"));
     QVERIFY(settings.value("tun/fake_ip").toBool());
     tun->click();
     QVERIFY(!dns->isEnabled() && !fake->isEnabled());

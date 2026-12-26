@@ -486,20 +486,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 #else
   tunCheck_->setToolTip(tr("Requires CAP_NET_ADMIN and access to /dev/net/tun."));
 #endif
-  tunDnsEdit_ = new QLineEdit(this);
-  tunDnsEdit_->setObjectName("tunDnsUpstream");
-  tunDnsEdit_->setPlaceholderText(tr("DNS upstream IP:port (optional)"));
-  tunDnsEdit_->setToolTip(tr("Intercept DNS entering TUN. Leave blank to disable. System DNS settings stay unchanged."));
+  tunDnsCheck_ = new QCheckBox(tr("Intercept DNS"), this);
+  tunDnsCheck_->setObjectName("tunDnsHijack");
+  tunDnsCheck_->setToolTip(tr("Use system DNS detected before TUN starts."));
   fakeIpCheck_ = new QCheckBox(tr("Fake-IP"), this);
   fakeIpCheck_->setObjectName("tunFakeIp");
-  fakeIpCheck_->setToolTip(tr("Requires a DNS upstream. Restore domain names for routing."));
+  fakeIpCheck_->setToolTip(tr("Automatically enable DNS interception and restore domain names for routing."));
   tunRow->addWidget(tunCheck_);
-  tunRow->addWidget(tunDnsEdit_, 1);
+  tunRow->addWidget(tunDnsCheck_);
   tunRow->addWidget(fakeIpCheck_);
   form->addRow(tr("IPv4 / IPv6"), tunRow);
   connect(tunCheck_, &QCheckBox::toggled, this, [this](bool enabled) {
-    tunDnsEdit_->setEnabled(enabled);
+    tunDnsCheck_->setEnabled(enabled && !fakeIpCheck_->isChecked());
     fakeIpCheck_->setEnabled(enabled);
+  });
+  connect(fakeIpCheck_, &QCheckBox::toggled, this, [this](bool enabled) {
+    if (enabled) tunDnsCheck_->setChecked(true);
+    tunDnsCheck_->setEnabled(tunCheck_->isChecked() && !enabled);
   });
 #endif
 #ifdef WS2TCP_SYSTEM_PROXY_AVAILABLE
@@ -756,11 +759,6 @@ void MainWindow::startProxy() {
 
 #if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
   if (tunCheck_->isChecked()) {
-    if (fakeIpCheck_->isChecked() && tunDnsEdit_->text().trimmed().isEmpty()) {
-      tunDnsEdit_->setFocus();
-      showError(tr("Enter a DNS upstream IP:port to use Fake-IP."));
-      return;
-    }
 #ifdef Q_OS_WIN
     using namespace WindowsTunService;
     const auto service = state();
@@ -1345,7 +1343,7 @@ void MainWindow::updateConfigurationInputs(bool running) {
   const bool editable = !running;
 #if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
   tunCheck_->setEnabled(editable);
-  tunDnsEdit_->setEnabled(editable && tunCheck_->isChecked());
+  tunDnsCheck_->setEnabled(editable && tunCheck_->isChecked() && !fakeIpCheck_->isChecked());
   fakeIpCheck_->setEnabled(editable && tunCheck_->isChecked());
 #endif
   listenEdit_->setEnabled(editable);
@@ -1706,10 +1704,7 @@ QByteArray MainWindow::buildConfigJson(const QString &customRulesPath) const {
 #if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
   if (tunCheck_->isChecked()) {
     QJsonObject tun;
-    const QString dns = tunDnsEdit_->text().trimmed();
-    if (!dns.isEmpty()) {
-      tun["dns_upstream"] = dns;
-    }
+    tun["dns_hijack"] = tunDnsCheck_->isChecked();
 #ifdef Q_OS_WIN
     tun["service"] = true;
 #endif
@@ -1905,7 +1900,7 @@ void MainWindow::loadUserSettings() {
 
 #if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
   tunCheck_->setChecked(settings.value("tun/enabled", false).toBool());
-  tunDnsEdit_->setText(settings.value("tun/dns_upstream").toString());
+  tunDnsCheck_->setChecked(settings.value("tun/dns_hijack", false).toBool());
   fakeIpCheck_->setChecked(settings.value("tun/fake_ip", false).toBool());
 #endif
   const QString proxyMode =
@@ -1990,7 +1985,8 @@ void MainWindow::saveUserSettings() const {
   settings.setValue("proxy/proxy_mode", proxyModeCombo_->currentText());
 #if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
   settings.setValue("tun/enabled", tunCheck_->isChecked());
-  settings.setValue("tun/dns_upstream", tunDnsEdit_->text().trimmed());
+  settings.remove("tun/dns_upstream");
+  settings.setValue("tun/dns_hijack", tunDnsCheck_->isChecked());
   settings.setValue("tun/fake_ip", fakeIpCheck_->isChecked());
 #endif
   settings.setValue("ui/close_behavior", closeBehavior_);

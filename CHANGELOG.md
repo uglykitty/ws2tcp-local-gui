@@ -5,10 +5,11 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
-## [0.11.1] - 2026-12-26
+## [0.11.2] - 2026-12-26
 
 ### Features
 
+- Detect system DNS automatically before starting TUN. Fake-IP enables DNS interception.
 - Configure dual-stack TUN, DNS interception and Fake-IP on Linux and Windows.
 - Windows installers bundle Wintun and a demand-start TUN service. Use the
   default Program Files location. Approve installation on first TUN start

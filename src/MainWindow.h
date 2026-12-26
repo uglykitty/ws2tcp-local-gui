@@ -134,7 +134,7 @@ class MainWindow final : public QMainWindow {
   QComboBox *proxyModeCombo_ = nullptr;
 #if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
   QCheckBox *tunCheck_ = nullptr;
-  QLineEdit *tunDnsEdit_ = nullptr;
+  QCheckBox *tunDnsCheck_ = nullptr;
   QCheckBox *fakeIpCheck_ = nullptr;
 #endif
   QAction *startAction_ = nullptr;

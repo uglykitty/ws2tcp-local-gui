@@ -7,7 +7,9 @@ the next startup.
 ### Dual-stack TUN (Windows and Linux)
 
 Check **Enable TUN** before pressing **Start**. HTTP and optional SOCKS5 listeners
-remain available. **Set system proxy** is independent. Use **global** to send
+remain available. On Windows, enabling TUN clears **Set system proxy**.
+You can check it again to use both. Disabling TUN restores your previous
+selection, even after restarting the GUI. Use **global** to send
 captured traffic to the Router, or **auto** for rule-based forwarding. Stop
 the proxy before editing the TUN options.
 
@@ -24,15 +26,34 @@ the proxy before editing the TUN options.
   process exit releases the adapter and stops the service. To switch accounts,
   uninstall the service and install it from the other account.
   More-specific routes such as the local LAN keep their existing path.
-  Stop before switching networks. The gateway and DNS upstream IPs bypass
-  capture for all applications.
+  Stop before switching networks. In **auto** mode with **Fake-IP**, Wintun
+  captures only `198.18.0.0/15` and `fd53:7773:3274::/111`. The DNS peer
+  is inside the IPv4 range. Real IPs follow normal Windows routing without
+  entering the GUI or service. Switching to **global** adds split default
+  routes and exceptions for the gateway and DNS upstream. Switching back
+  removes them when auto rules finish loading. Without Fake-IP both modes
+  retain the split defaults.
 - Linux requires access to `/dev/net/tun` and `CAP_NET_ADMIN`. All programs
   with the GUI's UID bypass capture. Use a separate account for traffic to
   be captured.
 - **Intercept DNS** uses the first valid system DNS server at TUN startup.
   **Fake-IP** enables it automatically. Client DNS packets must enter TUN,
   for example by targeting `198.18.0.2` with the default interface addresses.
-  System DNS settings are unchanged.
+  On Windows, interception sets the temporary Wintun adapter’s DNS to
+  `198.18.0.2` and prefers it with interface metric 1. Physical adapter DNS
+  settings are unchanged. Explicit queries to the original upstream still bypass
+  TUN. Linux DNS settings are unchanged.
+- With **Fake-IP** in **auto** mode, only matching proxy domains receive
+  synthetic addresses. Other queries go to the original DNS server. Apps
+  choose between the real IPv4 and IPv6 answers. Real IPs go direct, including
+  addresses obtained through an app's own encrypted DNS. In **global** mode,
+  captured connections to real IPs also use the gateway. Existing Fake-IP
+  mappings keep using the gateway until they expire. After rule or mode
+  changes, cached DNS answers can delay the effect of new rules.
+
+The GUI shows up to 5,000 log lines. Intercepted DNS queries include domain
+names, record types, response status, up to eight IP addresses, source,
+transport and elapsed time. Review domains and addresses before sharing logs.
 
 For Windows builds use `-DWS2TCP_BUNDLE_WINTUN=ON`. The build verifies the
 official [Wintun](https://www.wintun.net/) 0.14.1 archive and includes the

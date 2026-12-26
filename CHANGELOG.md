@@ -5,6 +5,17 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
+## [0.11.0] - 2026-12-26
+
+### Features
+
+- Configure dual-stack TUN, DNS interception and Fake-IP on Linux and Windows.
+- Windows installers bundle Wintun and a demand-start TUN service. Use the
+  default Program Files location. Approve installation on first TUN start
+  or manage the service in Settings. The GUI runs without elevation.
+- The service releases routes and exits when the GUI disconnects. The
+  installing Windows account can request system-wide TUN sessions.
+
 ## [0.10.2] - 2026-12-26
 
 ### 🐛 Bug Fixes

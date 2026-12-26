@@ -4,6 +4,47 @@ This is a Qt Widgets GUI that calls the `ws2tcp-local-ffi` C ABI layer.
 The GUI stores user settings with `QSettings` and loads them automatically on
 the next startup.
 
+### Dual-stack TUN (Windows and Linux)
+
+Check **Enable TUN** before pressing **Start**. HTTP and optional SOCKS5 listeners
+remain available. **Set system proxy** is independent. Use **global** to send
+captured traffic to the Router, or **auto** for rule-based forwarding. Stop
+the proxy before editing the TUN options.
+
+- On Windows, use the default installation folder under Program Files.
+  Start the GUI normally. The first TUN start offers to install a manual-start
+  Windows service with UAC approval. Cancel to leave it uninstalled.
+  Settings also allows installation and removal while stopped. Uninstalling
+  the application removes the service, so upgrades that uninstall first
+  require approval again.
+- The service grants the installing account access to system-wide TUN traffic.
+  Any process running as that account can request a session. One local session
+  is allowed at a time. The service manages Wintun, routes and packet I/O.
+  Credentials and proxy logic stay in the GUI. Closing the pipe on stop or
+  process exit releases the adapter and stops the service. To switch accounts,
+  uninstall the service and install it from the other account.
+  More-specific routes such as the local LAN keep their existing path.
+  Stop before switching networks. The gateway and DNS upstream IPs bypass
+  capture for all applications.
+- Linux requires access to `/dev/net/tun` and `CAP_NET_ADMIN`. All programs
+  with the GUI's UID bypass capture. Use a separate account for traffic to
+  be captured.
+- Leave **DNS upstream** blank to keep DNS interception off. For **Fake-IP**,
+  enter a reachable resolver such as `192.0.2.53:53` (replace this example),
+  and direct client DNS to an address that enters TUN, such as `198.18.0.2`.
+  System DNS settings are unchanged.
+
+For Windows builds use `-DWS2TCP_BUNDLE_WINTUN=ON`. The build verifies the
+official [Wintun](https://www.wintun.net/) 0.14.1 archive and includes the
+target DLL and license. Offline builds can also set
+`-DWS2TCP_WINTUN_ARCHIVE=C:/path/to/wintun-0.14.1.zip`.
+
+In a disposable VM, configure with `-DWS2TCP_BUILD_TUN_SMOKE=ON` and run
+`tun-smoke` with TUN privileges and Qt Test available. The test uses isolated
+settings and temporarily redirects the machine's traffic.
+
+### System proxy
+
 On Windows, enable **Set system proxy** to point the current user's WinINet
 proxy at the configured local listener while ws2tcp-local is running. The
 previous Windows proxy settings are restored when the proxy stops or the

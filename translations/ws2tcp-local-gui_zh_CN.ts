@@ -31,6 +31,94 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Could not update the Windows TUN service.</source>
+        <translation>无法安装或卸载 Windows TUN 服务。</translation>
+    </message>
+    <message>
+        <source>Install the application and Wintun in the default Program Files location first.</source>
+        <translation>请先将应用程序和 Wintun 安装到 Program Files 下的默认位置。</translation>
+    </message>
+    <message>
+        <source>Uninstall</source>
+        <translation>卸载</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>安装</translation>
+    </message>
+    <message>
+        <source>Install and start</source>
+        <translation>安装并启动</translation>
+    </message>
+    <message>
+        <source>Remove the TUN service for this computer?</source>
+        <translation>要从此计算机中移除 TUN 服务吗？</translation>
+    </message>
+    <message>
+        <source>Allow this Windows account to route system traffic through TUN? Installation requires administrator approval. The service exits when TUN disconnects.</source>
+        <translation>允许此 Windows 账户通过 TUN 接管系统流量吗？安装需要管理员授权，断开 TUN 后服务会自动退出。</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>运行中</translation>
+    </message>
+    <message>
+        <source>Stopped — Uninstall</source>
+        <translation>已停止 — 卸载</translation>
+    </message>
+    <message>
+        <source>Not installed — Install</source>
+        <translation>未安装 — 安装</translation>
+    </message>
+    <message>
+        <source>Windows TUN service</source>
+        <translation>Windows TUN 服务</translation>
+    </message>
+    <message>
+        <source>Cannot access the Windows TUN service.</source>
+        <translation>无法访问 Windows TUN 服务。</translation>
+    </message>
+    <message>
+        <source>First use requires administrator approval to install the TUN service.</source>
+        <translation>首次使用需经管理员授权安装 TUN 服务。</translation>
+    </message>
+    <message>
+        <source>Enable TUN</source>
+        <translation>启用 TUN</translation>
+    </message>
+    <message>
+        <source>Requires CAP_NET_ADMIN and access to /dev/net/tun.</source>
+        <translation>需要 CAP_NET_ADMIN 权限及 /dev/net/tun 读写权限。</translation>
+    </message>
+    <message>
+        <source>DNS upstream IP:port (optional)</source>
+        <translation>上游 DNS 地址:端口（可选）</translation>
+    </message>
+    <message>
+        <source>Intercept DNS entering TUN. Leave blank to disable. System DNS settings stay unchanged.</source>
+        <translation>接管进入 TUN 的 DNS 查询。留空则关闭，不修改系统 DNS 设置。</translation>
+    </message>
+    <message>
+        <source>Fake-IP</source>
+        <translation>Fake-IP</translation>
+    </message>
+    <message>
+        <source>Requires a DNS upstream. Restore domain names for routing.</source>
+        <translation>需要设置上游 DNS，用于还原域名并按规则分流。</translation>
+    </message>
+    <message>
+        <source>IPv4 / IPv6</source>
+        <translation>IPv4 / IPv6</translation>
+    </message>
+    <message>
+        <source>Enter a DNS upstream IP:port to use Fake-IP.</source>
+        <translation>使用 Fake-IP 时，请填写上游 DNS 的 IP 地址和端口。</translation>
+    </message>
+    <message>
+        <source>TUN active (IPv4 / IPv6)</source>
+        <translation>TUN 已启用（IPv4 / IPv6）</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="114"/>
         <source>127.0.0.1:1080 (optional, blank disables SOCKS5)</source>
         <translation>127.0.0.1:1080(可选,留空则禁用 SOCKS5)</translation>

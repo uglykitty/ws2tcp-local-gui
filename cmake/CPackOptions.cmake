@@ -61,6 +61,16 @@ ${If} $0 != 0
     skip_quit_warning:
 ${EndIf}
 
+${If} ${FileExists} "$INSTDIR\bin\ws2tcp-local-service.exe"
+    ClearErrors
+    ExecWait '"$INSTDIR\bin\ws2tcp-local-service.exe" --uninstall' $0
+    ${If} ${Errors}
+    ${OrIf} $0 != 0
+        MessageBox MB_ICONSTOP|MB_OK "Could not remove the TUN service." /SD IDOK
+        Abort
+    ${EndIf}
+${EndIf}
+
 ${If} $UserSettingsPageShown == "1"
 ${AndIf} $KeepUserSettings != ${BST_CHECKED}
     ExecWait '"$INSTDIR\bin\ws2tcp-local-gui.exe" --clear-user-settings' $0

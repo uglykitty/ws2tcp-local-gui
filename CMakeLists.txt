@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(ws2tcp-local-gui VERSION 0.10.2 LANGUAGES CXX)
+project(ws2tcp-local-gui VERSION 0.11.0 LANGUAGES CXX)
 
 if(APPLE)
     enable_language(OBJCXX)
@@ -136,7 +136,9 @@ if(WIN32)
         ntdll
         userenv
         ws2_32
-        dbghelp)
+        dbghelp
+        iphlpapi
+        rpcrt4)
 endif()
 
 if(TARGET ws2tcp_local_ffi_cargo_build)
@@ -267,7 +269,7 @@ endif()
 if(WIN32)
     target_compile_definitions(ws2tcp-local-gui PRIVATE
         WS2TCP_SYSTEM_PROXY_AVAILABLE=1)
-    target_link_libraries(ws2tcp-local-gui PRIVATE wininet shell32)
+    target_link_libraries(ws2tcp-local-gui PRIVATE wininet shell32 advapi32 ole32 uuid)
     set_target_properties(ws2tcp-local-gui PROPERTIES
         WIN32_EXECUTABLE "$<NOT:$<CONFIG:Debug>>")
 endif()
@@ -282,6 +284,47 @@ if(TARGET ws2tcp_local_ffi_cargo_build)
 endif()
 
 if(WIN32)
+    target_sources(ws2tcp-local-gui PRIVATE src/WindowsTunService.cpp)
+    find_program(WS2TCP_SERVICE_CARGO cargo REQUIRED)
+    set(WS2TCP_SERVICE_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/service-target" CACHE PATH "Cargo output for the TUN service")
+    set(service_exe "${WS2TCP_SERVICE_TARGET_DIR}/release/ws2tcp-local-service.exe")
+    add_custom_target(tun_service
+        COMMAND "${WS2TCP_SERVICE_CARGO}" build --locked --release
+            --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/service/Cargo.toml"
+            --target-dir "${WS2TCP_SERVICE_TARGET_DIR}"
+        BYPRODUCTS "${service_exe}"
+        VERBATIM)
+    add_dependencies(ws2tcp-local-gui tun_service)
+    install(PROGRAMS "${service_exe}" DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+    option(WS2TCP_BUNDLE_WINTUN "Include the pinned Wintun runtime and license" ON)
+    set(WS2TCP_WINTUN_ARCHIVE "" CACHE FILEPATH "Local Wintun 0.14.1 ZIP for offline builds")
+    if(WS2TCP_BUNDLE_WINTUN)
+        if(CMAKE_VS_PLATFORM_NAME STREQUAL "ARM64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
+            set(wintun_arch arm64)
+        elseif(CMAKE_VS_PLATFORM_NAME STREQUAL "x64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
+            set(wintun_arch amd64)
+        else()
+            message(FATAL_ERROR "Wintun packaging supports x64 and ARM64 only")
+        endif()
+        set(wintun_dir "${CMAKE_CURRENT_BINARY_DIR}/wintun/${wintun_arch}")
+        set(wintun_args -Architecture "${wintun_arch}" -Destination "${wintun_dir}")
+        if(WS2TCP_WINTUN_ARCHIVE)
+            list(APPEND wintun_args -Archive "${WS2TCP_WINTUN_ARCHIVE}")
+        endif()
+        set(wintun_script "${WS2TCP_LOCAL_FFI_SOURCE_DIR}/ws2tcp-local-core/scripts/Install-Wintun.ps1")
+        set(wintun_files "${wintun_dir}/wintun.dll" "${wintun_dir}/Wintun-LICENSE.txt")
+        add_custom_command(OUTPUT ${wintun_files}
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${wintun_script}" ${wintun_args}
+            DEPENDS "${wintun_script}" ${WS2TCP_WINTUN_ARCHIVE}
+            VERBATIM)
+        add_custom_target(stage_wintun DEPENDS ${wintun_files})
+        add_dependencies(ws2tcp-local-gui stage_wintun)
+        add_custom_command(TARGET ws2tcp-local-gui POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${wintun_files} "$<TARGET_FILE_DIR:ws2tcp-local-gui>"
+            VERBATIM)
+        install(FILES ${wintun_files} DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    endif()
     qt_generate_deploy_app_script(
         TARGET ws2tcp-local-gui
         OUTPUT_SCRIPT WS2TCP_LOCAL_GUI_DEPLOY_SCRIPT
@@ -401,4 +444,20 @@ if(APPLE)
         "${CMAKE_CURRENT_LIST_DIR}/LICENSE")
 
     include(CPack)
+endif()
+
+option(WS2TCP_BUILD_TUN_SMOKE "Build the privileged GUI TUN smoke test for disposable VMs" OFF)
+if(WS2TCP_BUILD_TUN_SMOKE AND (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    set(smoke_sources ${WS2TCP_LOCAL_GUI_SOURCES})
+    list(REMOVE_ITEM smoke_sources src/main.cpp)
+    add_executable(tun-smoke tests/TunSmoke.cpp ${smoke_sources})
+    target_include_directories(tun-smoke PRIVATE src)
+    target_link_libraries(tun-smoke PRIVATE Qt6::Network Qt6::Widgets Qt6::Test ws2tcp_local_ffi)
+    if(WIN32)
+        target_compile_definitions(tun-smoke PRIVATE WS2TCP_SYSTEM_PROXY_AVAILABLE=1)
+        target_sources(tun-smoke PRIVATE src/WindowsTunService.cpp)
+        target_link_libraries(tun-smoke PRIVATE wininet shell32 advapi32 ole32 uuid)
+    endif()
+    add_dependencies(tun-smoke ws2tcp-local-gui)
 endif()

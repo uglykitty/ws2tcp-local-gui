@@ -132,6 +132,11 @@ class MainWindow final : public QMainWindow {
   // settings. Empty until the user has saved rules.
   QString customRules_;
   QComboBox *proxyModeCombo_ = nullptr;
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+  QCheckBox *tunCheck_ = nullptr;
+  QLineEdit *tunDnsEdit_ = nullptr;
+  QCheckBox *fakeIpCheck_ = nullptr;
+#endif
   QAction *startAction_ = nullptr;
   QAction *stopAction_ = nullptr;
   QAction *settingsAction_ = nullptr;

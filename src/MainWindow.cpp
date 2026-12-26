@@ -56,6 +56,8 @@
 #define NOMINMAX
 #include <windows.h>
 #include <shellapi.h>
+#include "WindowsTunService.h"
+#include <shlobj.h>
 #endif
 
 #include <cmath>
@@ -475,6 +477,31 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   form->addRow(tr("Password"), passwordRow);
   form->addRow(tr("Custom rules"), customRulesRow);
   form->addRow(tr("Proxy mode"), proxyModeCombo_);
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+  auto *tunRow = new QHBoxLayout();
+  tunCheck_ = new QCheckBox(tr("Enable TUN"), this);
+  tunCheck_->setObjectName("tunEnabled");
+#ifdef Q_OS_WIN
+  tunCheck_->setToolTip(tr("First use requires administrator approval to install the TUN service."));
+#else
+  tunCheck_->setToolTip(tr("Requires CAP_NET_ADMIN and access to /dev/net/tun."));
+#endif
+  tunDnsEdit_ = new QLineEdit(this);
+  tunDnsEdit_->setObjectName("tunDnsUpstream");
+  tunDnsEdit_->setPlaceholderText(tr("DNS upstream IP:port (optional)"));
+  tunDnsEdit_->setToolTip(tr("Intercept DNS entering TUN. Leave blank to disable. System DNS settings stay unchanged."));
+  fakeIpCheck_ = new QCheckBox(tr("Fake-IP"), this);
+  fakeIpCheck_->setObjectName("tunFakeIp");
+  fakeIpCheck_->setToolTip(tr("Requires a DNS upstream. Restore domain names for routing."));
+  tunRow->addWidget(tunCheck_);
+  tunRow->addWidget(tunDnsEdit_, 1);
+  tunRow->addWidget(fakeIpCheck_);
+  form->addRow(tr("IPv4 / IPv6"), tunRow);
+  connect(tunCheck_, &QCheckBox::toggled, this, [this](bool enabled) {
+    tunDnsEdit_->setEnabled(enabled);
+    fakeIpCheck_->setEnabled(enabled);
+  });
+#endif
 #ifdef WS2TCP_SYSTEM_PROXY_AVAILABLE
   form->addRow(tr("Set system proxy"), systemProxyCheck_);
 #endif
@@ -727,6 +754,25 @@ void MainWindow::startProxy() {
     return;
   }
 
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+  if (tunCheck_->isChecked()) {
+    if (fakeIpCheck_->isChecked() && tunDnsEdit_->text().trimmed().isEmpty()) {
+      tunDnsEdit_->setFocus();
+      showError(tr("Enter a DNS upstream IP:port to use Fake-IP."));
+      return;
+    }
+#ifdef Q_OS_WIN
+    using namespace WindowsTunService;
+    const auto service = state();
+    if (service == State::Unavailable) {
+      showError(tr("Cannot access the Windows TUN service."));
+      return;
+    }
+    if (service == State::Missing && !configure(this, true, true)) return;
+#endif
+  }
+#endif
+
   QString customRulesPath;
   QString customRulesError;
   if (!writeCustomRulesFile(&customRulesPath, &customRulesError)) {
@@ -884,6 +930,26 @@ void MainWindow::showSettingsDialog() {
   const bool running =
       handle_ != nullptr &&
       ws2tcp_status(handle_) == WS2TCP_STATUS_RUNNING;
+#ifdef Q_OS_WIN
+  auto *serviceButton = new QPushButton(&dialog);
+  auto refreshService = [=]() {
+    using namespace WindowsTunService;
+    const auto status = state();
+    serviceButton->setEnabled(!running && (status == State::Missing || status == State::Stopped));
+    switch (status) {
+      case State::Missing: serviceButton->setText(tr("Not installed — Install")); break;
+      case State::Stopped: serviceButton->setText(tr("Stopped — Uninstall")); break;
+      case State::Active: serviceButton->setText(tr("Active")); break;
+      case State::Unavailable: serviceButton->setText(tr("Unavailable")); break;
+    }
+  };
+  refreshService();
+  connect(serviceButton, &QPushButton::clicked, &dialog, [&]() {
+    WindowsTunService::configure(&dialog, WindowsTunService::state() == WindowsTunService::State::Missing);
+    refreshService();
+  });
+  form->addRow(tr("Windows TUN service"), serviceButton);
+#endif
   bufferSizeSpin->setEnabled(!running);
   form->addRow(tr("Buffer size"), bufferSizeSpin);
 
@@ -1277,6 +1343,11 @@ void MainWindow::showCustomRulesDialog() {
 
 void MainWindow::updateConfigurationInputs(bool running) {
   const bool editable = !running;
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+  tunCheck_->setEnabled(editable);
+  tunDnsEdit_->setEnabled(editable && tunCheck_->isChecked());
+  fakeIpCheck_->setEnabled(editable && tunCheck_->isChecked());
+#endif
   listenEdit_->setEnabled(editable);
   socksListenEdit_->setEnabled(editable);
   gatewayEdit_->setEnabled(editable);
@@ -1632,6 +1703,20 @@ QByteArray MainWindow::buildConfigJson(const QString &customRulesPath) const {
     config["gfwlist_urls"] = QJsonArray::fromStringList(gfwlistUrls_);
   }
   config["proxy_mode"] = proxyModeCombo_->currentText();
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+  if (tunCheck_->isChecked()) {
+    QJsonObject tun;
+    const QString dns = tunDnsEdit_->text().trimmed();
+    if (!dns.isEmpty()) {
+      tun["dns_upstream"] = dns;
+    }
+#ifdef Q_OS_WIN
+    tun["service"] = true;
+#endif
+    tun["fake_ip"] = fakeIpCheck_->isChecked();
+    config["tun"] = tun;
+  }
+#endif
   config["insecure"] = insecure_;
   config["http3"] = http3Mode_;
   config["auth_mode"] = authMode_;
@@ -1818,6 +1903,11 @@ void MainWindow::loadUserSettings() {
     }
   }
 
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+  tunCheck_->setChecked(settings.value("tun/enabled", false).toBool());
+  tunDnsEdit_->setText(settings.value("tun/dns_upstream").toString());
+  fakeIpCheck_->setChecked(settings.value("tun/fake_ip", false).toBool());
+#endif
   const QString proxyMode =
       settings.value("proxy/proxy_mode", proxyModeCombo_->currentText())
           .toString();
@@ -1898,6 +1988,11 @@ void MainWindow::saveUserSettings() const {
                     refreshIntervalSeconds_);
   settings.setValue("proxy/gfwlist_urls", gfwlistUrls_);
   settings.setValue("proxy/proxy_mode", proxyModeCombo_->currentText());
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+  settings.setValue("tun/enabled", tunCheck_->isChecked());
+  settings.setValue("tun/dns_upstream", tunDnsEdit_->text().trimmed());
+  settings.setValue("tun/fake_ip", fakeIpCheck_->isChecked());
+#endif
   settings.setValue("ui/close_behavior", closeBehavior_);
   settings.setValue("ui/language", language_);
   settings.setValue("proxy/insecure", insecure_);
@@ -2516,6 +2611,10 @@ void MainWindow::installClaudeCodeCli() {
 #endif
 
 void MainWindow::updateRuntimeStatusFromLog(const QString &message) {
+  if (message.contains("dual-stack TUN ready")) {
+    updateRuntimeStatus(tr("TUN active (IPv4 / IPv6)"));
+    return;
+  }
   const int listenIndex = message.indexOf("listen=");
   if (listenIndex >= 0) {
     const QString rest = message.mid(listenIndex + 7);

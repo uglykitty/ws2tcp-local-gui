@@ -5,6 +5,16 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
+## [0.14.0] - 2026-12-27
+
+### 🚀 Features
+
+- *(apple)* Add macOS and iOS VPN hosts, packet tunnel extensions and unsigned builds
+
+### 🐛 Bug Fixes
+
+- *(tun)* Preserve Linux system routes for real IPs in auto mode
+
 ## [0.13.0] - 2026-12-27
 
 ### 🚀 Features

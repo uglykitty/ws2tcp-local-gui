@@ -34,6 +34,8 @@ class TunSmoke : public QObject {
     settings.setValue("ui/check_updates_on_startup", false);
     settings.setValue("ui/suppress_wsl_mirrored_prompt", true);
     settings.setValue("proxy/listen", "127.0.0.1:0");
+    settings.setValue("tun/dns_hijack", false);
+    settings.setValue("tun/fake_ip", false);
     settings.setValue("proxy/gateway", "ws://127.0.0.1:18000");
     settings.setValue("proxy/proxy_mode", "global");
 
@@ -84,12 +86,9 @@ class TunSmoke : public QObject {
     auto *tun = window.findChild<QCheckBox *>("tunEnabled");
     auto *dns = window.findChild<QCheckBox *>("tunDnsHijack");
     auto *fake = window.findChild<QCheckBox *>("tunFakeIp");
-    QVERIFY(tun && dns && fake);
-    QVERIFY(!tun->isChecked() && !dns->isEnabled());
+    QVERIFY(tun && !dns && !fake);
+    QVERIFY(!tun->isChecked());
     tun->click();
-    QVERIFY(dns->isEnabled() && fake->isEnabled());
-    fake->click();
-    QVERIFY(dns->isChecked() && !dns->isEnabled());
 #ifdef Q_OS_WIN
     if (WindowsTunService::state() == WindowsTunService::State::Missing) {
       bool prompted = false;
@@ -112,7 +111,7 @@ class TunSmoke : public QObject {
     QVERIFY(QMetaObject::invokeMethod(&window, "startProxy"));
     QTRY_VERIFY_WITH_TIMEOUT(
         window.statusBar()->currentMessage().contains("TUN active"), 15000);
-    QVERIFY(!tun->isEnabled() && !fake->isEnabled() && !dns->isEnabled());
+    QVERIFY(!tun->isEnabled());
     QUdpSocket client;
     // Linux exempts the service UID. Select the explicit TUN source rule.
     QVERIFY(client.bind(QHostAddress("198.18.0.1"), 0));
@@ -191,13 +190,12 @@ class TunSmoke : public QObject {
 #ifdef Q_OS_WIN
     QTRY_VERIFY_WITH_TIMEOUT(WindowsTunService::state() == WindowsTunService::State::Stopped, 10000);
 #endif
-    QVERIFY(tun->isEnabled() && !dns->isEnabled());
+    QVERIFY(tun->isEnabled());
     QVERIFY(settings.value("tun/enabled").toBool());
-    QVERIFY(settings.value("tun/dns_hijack").toBool());
+    QVERIFY(!settings.contains("tun/dns_hijack"));
     QVERIFY(!settings.contains("tun/dns_upstream"));
-    QVERIFY(settings.value("tun/fake_ip").toBool());
+    QVERIFY(!settings.contains("tun/fake_ip"));
     tun->click();
-    QVERIFY(!dns->isEnabled() && !fake->isEnabled());
     QVERIFY(QMetaObject::invokeMethod(&window, "startProxy"));
     QTRY_VERIFY(window.statusBar()->currentMessage().contains("Running"));
     QVERIFY(QMetaObject::invokeMethod(&window, "stopProxy"));

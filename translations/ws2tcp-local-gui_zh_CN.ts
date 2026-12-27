@@ -91,22 +91,6 @@
         <translation>需要 CAP_NET_ADMIN 权限及 /dev/net/tun 读写权限。</translation>
     </message>
     <message>
-        <source>Intercept DNS</source>
-        <translation>接管 DNS</translation>
-    </message>
-    <message>
-        <source>Use system DNS detected before TUN starts.</source>
-        <translation>使用 TUN 启动前自动检测到的系统 DNS。</translation>
-    </message>
-    <message>
-        <source>Fake-IP</source>
-        <translation>Fake-IP</translation>
-    </message>
-    <message>
-        <source>Automatically enable DNS interception and restore domain names for routing.</source>
-        <translation>自动开启 DNS 接管，还原域名用于分流。</translation>
-    </message>
-    <message>
         <source>IPv4 / IPv6</source>
         <translation>IPv4 / IPv6</translation>
     </message>

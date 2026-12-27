@@ -41,6 +41,7 @@ the proxy before editing the TUN options.
 - TUN automatically enables DNS interception and Fake-IP in both modes.
   It uses the first valid system DNS server at startup. Client DNS packets must enter TUN,
   for example by targeting `198.18.0.2` with the default interface addresses.
+  On Linux, auto mode routes only the two Fake-IP pools through TUN. Real IPs follow system routes, including WireGuard and LAN routes.
   On Windows, interception sets the temporary Wintun adapter’s DNS to
   `198.18.0.2` and prefers it with interface metric 1. Physical adapter DNS
   settings are unchanged. Explicit queries to the original upstream still bypass

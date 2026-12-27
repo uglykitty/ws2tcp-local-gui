@@ -5,6 +5,12 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
+## [0.13.0] - 2026-12-27
+
+### 🚀 Features
+
+- *(tun)* Enable DNS interception and Fake-IP automatically and remove both checkboxes
+
 ## [0.12.0] - 2026-12-26
 
 ### 🚀 Features

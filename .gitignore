@@ -3,3 +3,5 @@
 /target
 CMakeUserPresets.json
 /.cache
+/apple/Bridge/target/
+/apple/build/

@@ -4,6 +4,9 @@ This is a Qt Widgets GUI that calls the `ws2tcp-local-ffi` C ABI layer.
 The GUI stores user settings with `QSettings` and loads them automatically on
 the next startup.
 
+For the separate unsigned macOS and iOS Packet Tunnel builds, see the
+[Apple VPN build guide](apple/README.md).
+
 ### Dual-stack TUN (Windows and Linux)
 
 Check **Enable TUN** before pressing **Start**. HTTP and optional SOCKS5 listeners

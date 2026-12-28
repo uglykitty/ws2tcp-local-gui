@@ -1,0 +1,32 @@
+@startuml dns-split
+
+title DNS 分流大致流程
+
+actor 本地应用 as App
+participant "ws2tcp-local-core" as Core
+participant "系统 DNS" as DNS
+participant "baidu.com" as Baidu
+participant "Gateway" as GW
+participant "chatgpt.com" as Target
+
+App -> Core: 经 TUN 发送 DNS 查询
+Core -> Core: 判断域名是否命中代理规则
+
+alt 未命中
+  Core -> DNS: 查询真实地址
+  DNS --> Core: 返回真实 IP
+  Core --> App: 返回真实 IP
+  App -> Baidu: 直接连接 baidu.com
+else 命中代理
+  Core -> Core: 缓存域名与 Fake-IP 的映射
+  Core --> App: 返回虚拟地址 Fake-IP
+  App -> Core: 连接虚拟地址
+  Core -> Core: 按 Fake-IP 反查缓存的域名
+  Core -> GW: 经网关访问
+  GW -> Target: 连接真实目标
+  Target --> GW: 返回数据
+  GW --> Core: 返回数据
+  Core --> App: 返回数据
+end
+
+@enduml

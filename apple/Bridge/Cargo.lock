@@ -908,22 +908,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "netstack-smoltcp"
-version = "0.2.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f5abcddf2ae2d1642c492c1043041548200a176a3b5c3db6e5169ab1ed8d62b8"
-dependencies = [
- "etherparse",
- "futures",
- "rand 0.8.8",
- "smoltcp",
- "spin",
- "tokio",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2137,7 +2121,7 @@ dependencies = [
 
 [[package]]
 name = "ws2tcp-local-core"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2146,7 +2130,6 @@ dependencies = [
  "hickory-proto",
  "hpx-h3",
  "httpdate",
- "netstack-smoltcp",
  "percent-encoding",
  "quinn",
  "rand 0.9.5",
@@ -2161,6 +2144,23 @@ dependencies = [
  "tracing",
  "url",
  "webpki-roots 1.0.12",
+ "ws2tcp-netstack",
+]
+
+[[package]]
+name = "ws2tcp-netstack"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75bc4fa07e3e6362a7128fe3e1dd52273c185d46b4e1b4771667f802a73fd674"
+dependencies = [
+ "etherparse",
+ "futures",
+ "rand 0.8.8",
+ "smoltcp",
+ "spin",
+ "tokio",
+ "tokio-util",
+ "tracing",
 ]
 
 [[package]]

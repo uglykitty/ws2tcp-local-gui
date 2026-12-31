@@ -5,6 +5,13 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
+## [0.15.0] - 2026-12-31
+
+### 🚀 Features
+
+- *(docs)* Add DNS split flow diagram
+- *(tun)* Use ws2tcp-local-ffi 0.10.0 for TUN stream closure handling and Fake-IP family filtering
+
 ## [0.14.0] - 2026-12-27
 
 ### 🚀 Features

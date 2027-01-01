@@ -464,6 +464,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   proxyModeCombo_ = new QComboBox(this);
   proxyModeCombo_->addItem("global");
   proxyModeCombo_->addItem("auto");
+  proxyModeCombo_->addItem("direct");
+  proxyModeCombo_->setObjectName("proxyMode");
+  auto *learningButton = new QToolButton(this);
+  learningButton->setText(tr("Domain learning..."));
+  learningButton->setObjectName("domainLearning");
+  customRulesLayout->addWidget(learningButton);
+  connect(learningButton, &QToolButton::clicked, this, &MainWindow::showLearningDialog);
   proxyModeCombo_->setCurrentText("auto");
 
 #ifdef WS2TCP_SYSTEM_PROXY_AVAILABLE
@@ -733,6 +740,7 @@ bool MainWindow::clearUserSettingsAndQuit() {
     return false;
   }
   QFile::remove(customRulesFilePath());
+  QFile::remove(learningFilePath());
 
   userSettingsCleared_ = true;
   allowClose_ = true;
@@ -771,6 +779,10 @@ void MainWindow::startProxy() {
     return;
   }
 
+  if (learning_ && !QDir().mkpath(QFileInfo(learningFilePath()).absolutePath())) {
+    showError(tr("Unable to create %1").arg(QFileInfo(learningFilePath()).absolutePath()));
+    return;
+  }
   const QByteArray config = buildConfigJson(customRulesPath);
   const int rc = ws2tcp_start(handle_, config.constData());
   if (rc == WS2TCP_OK) {
@@ -944,6 +956,18 @@ void MainWindow::showSettingsDialog() {
   bufferSizeSpin->setEnabled(!running);
   form->addRow(tr("Buffer size"), bufferSizeSpin);
 
+  auto *timeout = new QSpinBox(&dialog);
+  timeout->setRange(1, 3600);
+  timeout->setValue(connectTimeout_);
+  timeout->setEnabled(!running);
+  form->addRow(tr("Connection timeout (seconds)"), timeout);
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+  auto *family = new QComboBox(&dialog);
+  family->addItems({"dual", "ipv4", "ipv6"});
+  family->setCurrentText(fakeIpFamily_);
+  family->setEnabled(!running);
+  form->addRow(tr("TUN Fake-IP family"), family);
+#endif
   auto *refreshIntervalSpin = new QSpinBox(&dialog);
   refreshIntervalSpin->setRange(1, 24 * 60 * 60);
   refreshIntervalSpin->setValue(refreshIntervalSeconds_);
@@ -1108,6 +1132,10 @@ void MainWindow::showSettingsDialog() {
     bufferSize_ = bufferSizeSpin->value();
     upstreamProxy_ = upstreamProxyEdit->text().trimmed();
     upstreamProxyEnabled_ = upstreamProxyCheck->isChecked();
+    connectTimeout_ = timeout->value();
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+    fakeIpFamily_ = family->currentText();
+#endif
     refreshIntervalSeconds_ = refreshIntervalSpin->value();
     gfwlistUrls_ = nonBlankLines(gfwlistUrlsEdit->toPlainText());
     insecure_ = insecureCheck->isChecked();
@@ -1687,6 +1715,16 @@ QByteArray MainWindow::buildConfigJson(const QString &customRulesPath) const {
   }
   config["gateway"] = gatewayEdit_->text().trimmed();
   config["buffer_size"] = bufferSize_;
+  config["connect_timeout_secs"] = connectTimeout_;
+  config["fake_ip_family"] = fakeIpFamily_;
+  if (learning_) {
+    config["learning"] = QJsonObject{
+        {"enabled", true}, {"fallback", fallback_},
+        {"direct_timeout_secs", directTimeout_}, {"min_failures", minFailures_},
+        {"gateway_success_rate", successRate_ / 100.0},
+        {"window_hours", windowHours_}, {"expire_days", expireDays_},
+        {"file", learningFilePath()}};
+  }
   config["rule_refresh_interval_secs"] = refreshIntervalSeconds_;
   if (!gfwlistUrls_.isEmpty()) {
     config["gfwlist_urls"] = QJsonArray::fromStringList(gfwlistUrls_);
@@ -1825,6 +1863,16 @@ void MainWindow::updateTrayActions() {
 
 void MainWindow::loadUserSettings() {
   QSettings settings;
+  connectTimeout_ = qBound(1, settings.value("proxy/connect_timeout_secs", 10).toInt(), 3600);
+  const auto family = settings.value("tun/fake_ip_family").toString();
+  if (family == "ipv4" || family == "ipv6") fakeIpFamily_ = family;
+  learning_ = settings.value("learning/enabled", false).toBool();
+  fallback_ = settings.value("learning/fallback", true).toBool();
+  directTimeout_ = qBound(1, settings.value("learning/direct_timeout_secs", 3).toInt(), 3600);
+  minFailures_ = qBound(1, settings.value("learning/min_failures", 3).toInt(), 50000);
+  successRate_ = qBound(1, settings.value("learning/rate_percent", 80).toInt(), 100);
+  expireDays_ = qBound(1, settings.value("learning/expire_days", 7).toInt(), 365);
+  windowHours_ = qBound(1, settings.value("learning/window_hours", 24).toInt(), expireDays_ * 24);
 
   listenEdit_->setText(
       settings.value("proxy/listen", listenEdit_->text()).toString());
@@ -1972,6 +2020,15 @@ void MainWindow::saveUserSettings() const {
   settings.setValue("proxy/custom_rules_text", customRules_);
   settings.remove("proxy/custom_rules");
   settings.setValue("proxy/buffer_size", bufferSize_);
+  settings.setValue("proxy/connect_timeout_secs", connectTimeout_);
+  settings.setValue("tun/fake_ip_family", fakeIpFamily_);
+  settings.setValue("learning/enabled", learning_);
+  settings.setValue("learning/fallback", fallback_);
+  settings.setValue("learning/direct_timeout_secs", directTimeout_);
+  settings.setValue("learning/min_failures", minFailures_);
+  settings.setValue("learning/rate_percent", successRate_);
+  settings.setValue("learning/window_hours", windowHours_);
+  settings.setValue("learning/expire_days", expireDays_);
   settings.setValue("proxy/rule_refresh_interval_secs",
                     refreshIntervalSeconds_);
   settings.setValue("proxy/gfwlist_urls", gfwlistUrls_);

@@ -30,6 +30,7 @@ class MainWindow final : public QMainWindow {
   explicit MainWindow(QWidget *parent = nullptr);
   ~MainWindow() override;
   bool clearUserSettingsAndQuit();
+  static QString learningFilePath();
   void showAndActivate();
   void quitGracefully(bool confirmIfWslBusy = true);
 
@@ -43,6 +44,7 @@ class MainWindow final : public QMainWindow {
   void showSettingsDialog();
   void showAboutDialog();
   void showCustomRulesDialog();
+  void showLearningDialog();
   void checkForUpdates();
   void toggleWindowVisibility();
   void quitFromTray();
@@ -170,6 +172,15 @@ class MainWindow final : public QMainWindow {
   bool userSettingsCleared_ = false;
   int bufferSize_ = 16 * 1024;
   int refreshIntervalSeconds_ = 60;
+  int connectTimeout_ = 10;
+  QString fakeIpFamily_ = "dual";
+  bool learning_ = false;
+  bool fallback_ = true;
+  int directTimeout_ = 3;
+  int minFailures_ = 3;
+  int successRate_ = 80;
+  int windowHours_ = 24;
+  int expireDays_ = 7;
   // Where the core downloads the gfwlist from, tried in order. Empty means
   // the core's built-in list (ws2tcp_default_gfwlist_urls); a list here
   // replaces it.

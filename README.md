@@ -13,7 +13,7 @@ Check **Enable TUN** before pressing **Start**. HTTP and optional SOCKS5 listene
 remain available. On Windows, enabling TUN clears **Set system proxy**.
 You can check it again to use both. Disabling TUN restores your previous
 selection, even after restarting the GUI. Use **global** to send
-captured traffic to the Router, or **auto** for rule-based forwarding. Stop
+captured traffic to the Router, **auto** for rule-based forwarding, or **direct** to bypass the gateway. Stop
 the proxy before editing the TUN options.
 
 - On Windows, use the default installation folder under Program Files.
@@ -38,7 +38,7 @@ the proxy before editing the TUN options.
 - Linux requires access to `/dev/net/tun` and `CAP_NET_ADMIN`. All programs
   with the GUI's UID bypass capture. Use a separate account for traffic to
   be captured.
-- TUN automatically enables DNS interception and Fake-IP in both modes.
+- TUN automatically enables DNS interception and Fake-IP in all modes.
   It uses the first valid system DNS server at startup. Client DNS packets must enter TUN,
   for example by targeting `198.18.0.2` with the default interface addresses.
   On Linux, auto mode routes only the two Fake-IP pools through TUN. Real IPs follow system routes, including WireGuard and LAN routes.
@@ -46,13 +46,24 @@ the proxy before editing the TUN options.
   `198.18.0.2` and prefers it with interface metric 1. Physical adapter DNS
   settings are unchanged. Explicit queries to the original upstream still bypass
   TUN. Linux DNS settings are unchanged.
-- In **auto** mode, only matching proxy domains receive
-  synthetic addresses. Other queries go to the original DNS server. Apps
-  choose between the real IPv4 and IPv6 answers. Real IPs go direct, including
-  addresses obtained through an app's own encrypted DNS. In **global** mode,
-  captured connections to real IPs also use the gateway. Existing Fake-IP
-  mappings keep using the gateway until they expire. After rule or mode
-  changes, cached DNS answers can delay the effect of new rules.
+- Intercepted A/AAAA queries for eligible domains receive synthetic addresses
+  according to the TUN Fake-IP family in Settings. Gateway, upstream proxy
+  and localhost names are excluded. Routing is decided when each TCP or UDP
+  flow starts. Direct connections use the original DNS resolver. Settings
+  also lets you adjust the connection timeout (default 10 seconds).
+
+### Domain learning
+
+While stopped, select **auto**, open **Domain learning...** and enable learning
+(off by default). Review the retry option, timeouts, thresholds and retention
+before starting. Eligible direct TCP connection failures can trigger one
+gateway retry before application data is sent. This can disclose unresolved
+names to the gateway. UDP flows do not contribute to learning.
+
+Open **Observations** while running to refresh results, clear history or
+export candidate domains. Records in `learned-domains.json` next to custom
+rules include domains, ports, timestamps and outcomes. Review the export
+before adding domains to custom rules manually.
 
 The GUI shows up to 5,000 log lines. Intercepted DNS queries include domain
 names, record types, response status, up to eight IP addresses, source,

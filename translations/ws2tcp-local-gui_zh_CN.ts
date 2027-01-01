@@ -1015,6 +1015,130 @@ Merge keeps the current rules and adds the domains that are new. Replace discard
         <source>Unable to import the custom rules from %1: %2</source>
         <translation>无法从 %1 导入自定义规则:%2</translation>
     </message>
+    <message>
+        <source>Domain learning</source>
+        <translation>域名学习</translation>
+    </message>
+    <message>
+        <source>In auto mode, record direct TCP results locally. Fallback may send unresolved names to the gateway. Rules are never changed automatically.</source>
+        <translation>在 auto 模式下，本地记录 TCP 直连结果。回退时可能将未解析的域名发送给网关。不会自动修改规则。</translation>
+    </message>
+    <message>
+        <source>Enable domain learning</source>
+        <translation>启用域名学习</translation>
+    </message>
+    <message>
+        <source>Retry failed connections through the gateway</source>
+        <translation>直连失败时通过网关重试</translation>
+    </message>
+    <message>
+        <source>Direct timeout (seconds)</source>
+        <translation>直连超时（秒）</translation>
+    </message>
+    <message>
+        <source>Minimum failures</source>
+        <translation>最少失败次数</translation>
+    </message>
+    <message>
+        <source>Minimum gateway success (%)</source>
+        <translation>最低网关成功率（%）</translation>
+    </message>
+    <message>
+        <source>Retention (days)</source>
+        <translation>保留天数</translation>
+    </message>
+    <message>
+        <source>Observation window (hours)</source>
+        <translation>观察窗口（小时）</translation>
+    </message>
+    <message>
+        <source>Data file</source>
+        <translation>数据文件</translation>
+    </message>
+    <message>
+        <source>Stop the proxy before changing these settings.</source>
+        <translation>请先停止代理再修改设置。</translation>
+    </message>
+    <message>
+        <source>Domain:port</source>
+        <translation>域名:端口</translation>
+    </message>
+    <message>
+        <source>Direct OK</source>
+        <translation>直连成功</translation>
+    </message>
+    <message>
+        <source>Direct failed</source>
+        <translation>直连失败</translation>
+    </message>
+    <message>
+        <source>Gateway OK</source>
+        <translation>网关成功</translation>
+    </message>
+    <message>
+        <source>Gateway failed</source>
+        <translation>网关失败</translation>
+    </message>
+    <message>
+        <source>Rate</source>
+        <translation>成功率</translation>
+    </message>
+    <message>
+        <source>Candidate</source>
+        <translation>候选</translation>
+    </message>
+    <message>
+        <source>Last error</source>
+        <translation>最近错误</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
+        <source>Export candidates...</source>
+        <translation>导出候选域名...</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <translation>清空记录</translation>
+    </message>
+    <message>
+        <source>Observations</source>
+        <translation>观察记录</translation>
+    </message>
+    <message>
+        <source>Last %1 h   ·   Direct %2 OK / %3 failed   ·   Gateway %4 OK / %5 failed   ·   %6 candidates</source>
+        <translation>最近 %1 小时   ·   直连成功 %2 / 失败 %3   ·   网关成功 %4 / 失败 %5   ·   候选域名 %6 个</translation>
+    </message>
+    <message>
+        <source>Delete all recorded observations? Custom rules will be kept.</source>
+        <translation>删除全部观察记录？自定义规则将保留。</translation>
+    </message>
+    <message>
+        <source>Export candidates</source>
+        <translation>导出候选域名</translation>
+    </message>
+    <message>
+        <source>Choose a separate export file.</source>
+        <translation>请选择其他文件用于导出。</translation>
+    </message>
+    <message>
+        <source>Enable learning and start the proxy to view observations.</source>
+        <translation>启用学习并启动代理后即可查看观察记录。</translation>
+    </message>
+    <message>
+        <source>Domain learning...</source>
+        <translation>域名学习...</translation>
+    </message>
+    <message>
+        <source>Connection timeout (seconds)</source>
+        <translation>连接超时（秒）</translation>
+    </message>
+    <message>
+        <source>TUN Fake-IP family</source>
+        <translation>TUN Fake-IP 地址族</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

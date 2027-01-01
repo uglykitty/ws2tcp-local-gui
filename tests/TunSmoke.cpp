@@ -2,6 +2,11 @@
 #include <QApplication>
 #include <QPlainTextEdit>
 #include <QSettings>
+#include <QDialog>
+#include <QTableWidget>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTest>
@@ -23,6 +28,59 @@
 class TunSmoke : public QObject {
   Q_OBJECT
  private slots:
+  void learningAndDirect() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QCoreApplication::setOrganizationName("ws2tcp-test");
+    QCoreApplication::setApplicationName("learning-" + QFileInfo(dir.path()).fileName());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
+    QSettings settings;
+    settings.setValue("ui/check_updates_on_startup", false);
+    settings.setValue("proxy/listen", "127.0.0.1:0");
+    settings.setValue("proxy/gateway", "ws://127.0.0.1:1");
+    settings.setValue("proxy/proxy_mode", "direct");
+    settings.setValue("proxy/set_system_proxy", false);
+    settings.setValue("learning/min_failures", 1);
+    MainWindow window;
+    auto *mode = window.findChild<QComboBox *>("proxyMode");
+    QVERIFY(mode && mode->currentText() == "direct");
+    QTimer::singleShot(0, &window, [&]() {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *toggle = dialog->findChild<QCheckBox *>("learningEnabled");
+      if (toggle && !toggle->isChecked()) toggle->click();
+      dialog->accept();
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "showLearningDialog"));
+    QVERIFY(settings.value("learning/enabled").toBool());
+    QFile history(MainWindow::learningFilePath());
+    QVERIFY(QDir().mkpath(QFileInfo(history).absolutePath()));
+    QVERIFY(history.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+    history.write("[{\"time\":" + QByteArray::number(QDateTime::currentSecsSinceEpoch()) +
+                  R"(,"domain":"demo.example","port":443,"error":"dns","gateway":true}])");
+    history.close();
+    QVERIFY(QMetaObject::invokeMethod(&window, "startProxy"));
+    QTRY_VERIFY(window.statusBar()->currentMessage().contains("Running"));
+    bool verified = false;
+    QTimer::singleShot(0, &window, [&]() {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *table = dialog->findChild<QTableWidget *>();
+      verified = table && table->rowCount() == 1 &&
+                 table->item(0, 0)->text() == "demo.example:443" &&
+                 table->item(0, 6)->text() == "Yes";
+      dialog->reject();
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "showLearningDialog"));
+    QVERIFY(verified);
+    mode->setCurrentText("global");
+    mode->setCurrentText("direct");
+    QVERIFY(QMetaObject::invokeMethod(&window, "stopProxy"));
+    QVERIFY(history.remove());
+    QDir().rmdir(QFileInfo(history).absolutePath());
+  }
+
   void startAndStop() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -155,8 +213,8 @@ class TunSmoke : public QObject {
       QVERIFY(!direct.addresses().isEmpty());
       for (const auto &address : direct.addresses()) {
         qInfo() << "Direct DNS" << address;
-        QVERIFY(!address.isInSubnet(QHostAddress("198.18.0.0"), 15));
-        QVERIFY(!address.isInSubnet(QHostAddress("fd53:7773:3274::"), 111));
+        QVERIFY(address.isInSubnet(QHostAddress("198.18.0.0"), 15) ||
+                address.isInSubnet(QHostAddress("fd53:7773:3274::"), 111));
       }
     }
     const auto checkRoutes = [](bool global) {

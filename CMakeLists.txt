@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(ws2tcp-local-gui VERSION 0.15.0 LANGUAGES CXX)
+project(ws2tcp-local-gui VERSION 0.16.0 LANGUAGES CXX)
 
 if(APPLE)
     enable_language(OBJCXX)
@@ -155,6 +155,7 @@ set(WS2TCP_LOCAL_GUI_SOURCES
     src/CustomRules.cpp
     src/CustomRules.h
     src/MainWindow.cpp
+    src/LearningDialog.cpp
     src/MainWindow.h
     src/SystemProxy.h
     src/UpdateDownloadDialog.cpp

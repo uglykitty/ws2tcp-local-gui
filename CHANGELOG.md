@@ -5,6 +5,15 @@ All notable changes to this project are documented here, generated with
 commit messages. Commits made before this file existed are grouped
 best-effort under "Other".
 <!-- git-cliff: end of header -->
+## [0.16.0] - 2027-01-02
+
+### 🚀 Features
+
+- Add direct routing alongside auto and global, configurable connection timeout and TUN Fake-IP address family.
+- Add opt-in domain learning with gateway retries, local observations, candidate export and history clearing. Custom rules remain under manual control.
+- Assign Fake-IP addresses to eligible domains in all TUN modes and select routes when flows start.
+- Include request IDs and targets in GUI logs when available.
+
 ## [0.15.0] - 2026-12-31
 
 ### 🚀 Features

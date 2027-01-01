@@ -2,6 +2,7 @@
 #include <QCommandLineParser>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QFile>
 #include <QElapsedTimer>
 #include <QLocalServer>
 #include <QLocalSocket>
@@ -128,6 +129,7 @@ int main(int argc, char *argv[]) {
       return 1;
     }
 #endif
+    QFile::remove(MainWindow::learningFilePath());
     QSettings settings;
     settings.clear();
     settings.sync();

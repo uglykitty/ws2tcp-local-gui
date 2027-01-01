@@ -1,32 +1,29 @@
 @startuml dns-split
-
-title DNS 分流大致流程
-
+title TUN 域名解析与分流
 actor 本地应用 as App
-participant "ws2tcp-local-core" as Core
-participant "系统 DNS" as DNS
-participant "baidu.com" as Baidu
-participant "Gateway" as GW
-participant "chatgpt.com" as Target
-
-App -> Core: 经 TUN 发送 DNS 查询
-Core -> Core: 判断域名是否命中代理规则
-
-alt 未命中
-  Core -> DNS: 查询真实地址
-  DNS --> Core: 返回真实 IP
-  Core --> App: 返回真实 IP
-  App -> Baidu: 直接连接 baidu.com
-else 命中代理
-  Core -> Core: 缓存域名与 Fake-IP 的映射
-  Core --> App: 返回虚拟地址 Fake-IP
-  App -> Core: 连接虚拟地址
-  Core -> Core: 按 Fake-IP 反查缓存的域名
-  Core -> GW: 经网关访问
-  GW -> Target: 连接真实目标
-  Target --> GW: 返回数据
-  GW --> Core: 返回数据
-  Core --> App: 返回数据
+participant TUN
+participant 原始DNS as DNS
+participant 网关 as Gateway
+participant 目标服务 as Target
+App -> TUN: DNS 查询
+alt 可分配 Fake-IP 的域名及地址族
+  TUN --> App: Fake-IP
+  App -> TUN: 新建 TCP 或 UDP 流
+  TUN -> TUN: 还原域名，按当前模式和规则分流
+  alt global 或 auto 命中代理规则
+    TUN -> Gateway: 通过网关访问域名
+  else direct 或 auto 直连
+    TUN -> DNS: 查询真实地址
+    DNS --> TUN: 解析结果
+    TUN -> Target: 解析成功时尝试直连
+    opt auto 已启用学习和回退，且 TCP 建连失败符合条件
+      TUN -> Gateway: 使用域名重试一次
+      TUN -> TUN: 记录观察结果
+    end
+  end
+else 需转发的查询
+  TUN -> DNS: 转发查询
+  DNS --> TUN: 返回结果
+  TUN --> App: 返回结果
 end
-
 @enduml
